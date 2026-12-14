@@ -1,17 +1,21 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import KartuProduk from '@/components/KartuProduk';
+import KartuKontak from '@/components/KartuKontak';
 import { WARNA } from '@/constants/warna';
-import { DAFTAR_PRODUK } from '@/data/produk';
+import { DAFTAR_KONTAK } from '@/data/kontak';
 
-export default function Beranda() {
+export default function BerandaRelasi() {
+  const kontakTerurut = [...DAFTAR_KONTAK].sort((a, b) =>
+    a.firstName.localeCompare(b.firstName)
+  );
+
   return (
     <ScrollView style={styles.layar} contentContainerStyle={styles.isi}>
-      <Text style={styles.sapaan}>Halo, selamat datang 👋</Text>
-      <Text style={styles.judul}>Temukan produk favoritmu</Text>
+      <Text style={styles.sapaan}>Buku alamat & jaringan</Text>
+      <Text style={styles.judul}>Daftar Relasi</Text>
 
-      <View style={styles.grid}>
-        {DAFTAR_PRODUK.map((produk) => (
-          <KartuProduk key={produk.id} produk={produk} />
+      <View style={styles.daftar}>
+        {kontakTerurut.map((kontak) => (
+          <KartuKontak key={kontak.id} kontak={kontak} />
         ))}
       </View>
     </ScrollView>
@@ -21,6 +25,7 @@ export default function Beranda() {
 const styles = StyleSheet.create({
   layar: {
     flex: 1,
+    backgroundColor: WARNA.latar,
   },
   isi: {
     padding: 16,
@@ -36,9 +41,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 16,
   },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
+  daftar: {
+    flexDirection: 'column',
   },
 });
