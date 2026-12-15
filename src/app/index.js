@@ -15,6 +15,7 @@ import { DAFTAR_KONTAK } from '@/data/kontak';
 export default function BerandaRelasi() {
   const [penting, setPenting] = useState([]);
   const [kataKunci, setKataKunci] = useState('');
+  const [urutanZA, setUrutanZA] = useState(false);
 
   function ubahPenting(id) {
     if (penting.includes(id)) {
@@ -27,7 +28,11 @@ export default function BerandaRelasi() {
   const kata = kataKunci.toLowerCase();
 
   const kontakTerurut = [...DAFTAR_KONTAK]
-    .sort((a, b) => a.firstName.localeCompare(b.firstName))
+    .sort((a, b) =>
+      urutanZA
+        ? b.firstName.localeCompare(a.firstName)
+        : a.firstName.localeCompare(b.firstName)
+    )
     .filter((kontak) =>
       `${kontak.firstName} ${kontak.lastName}`.toLowerCase().includes(kata)
     );
@@ -58,7 +63,33 @@ export default function BerandaRelasi() {
           )}
         </View>
 
-        <Text style={styles.jumlah}>{kontakTerurut.length} kontak ditemukan</Text>
+        <View style={styles.barisInfo}>
+          <Text style={styles.jumlah}>
+            {kontakTerurut.length} kontak ditemukan
+          </Text>
+
+          <Pressable
+            style={[
+              styles.tombolUrut,
+              urutanZA && styles.tombolUrutAktif,
+            ]}
+            onPress={() => setUrutanZA((prev) => !prev)}
+          >
+            <Ionicons
+              name="swap-vertical"
+              size={16}
+              color={urutanZA ? WARNA.kartu : WARNA.teks}
+            />
+            <Text
+              style={[
+                styles.teksTombolUrut,
+                urutanZA && styles.teksTombolUrutAktif,
+              ]}
+            >
+              {urutanZA ? 'Z–A' : 'A–Z'}
+            </Text>
+          </Pressable>
+        </View>
       </View>
 
       <FlatList
@@ -122,11 +153,39 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: WARNA.teks,
   },
+  barisInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 12,
+    marginBottom: 12,
+  },
   jumlah: {
     fontSize: 13,
     color: WARNA.teksRedup,
-    marginTop: 12,
-    marginBottom: 12,
+  },
+  tombolUrut: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: WARNA.kartu,
+    borderWidth: 1,
+    borderColor: WARNA.garis,
+  },
+  tombolUrutAktif: {
+    backgroundColor: WARNA.utama,
+    borderColor: WARNA.utama,
+  },
+  teksTombolUrut: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: WARNA.teks,
+  },
+  teksTombolUrutAktif: {
+    color: WARNA.kartu,
   },
   isiDaftar: {
     paddingHorizontal: 16,
