@@ -1,21 +1,29 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { WARNA } from '@/constants/warna';
 
-export default function KartuKontak({ kontak }) {
+export default function KartuKontak({ kontak, penting, onTekanPenting }) {
   return (
     <View style={styles.kartu}>
       <Image
-      
         source={{ uri: kontak.image }}
         style={styles.avatar}
         resizeMode="cover"
       />
 
       <View style={styles.info}>
-        <Text style={styles.nama} numberOfLines={1}>
-          {`${kontak.firstName} ${kontak.lastName}`}
-        </Text>
+        <View style={styles.barisNama}>
+          <Text style={styles.nama} numberOfLines={1}>
+            {`${kontak.firstName} ${kontak.lastName}`}
+          </Text>
+          <Pressable onPress={onTekanPenting} hitSlop={8}>
+            <Ionicons
+              name={penting ? 'star' : 'star-outline'}
+              size={20}
+              color={penting ? WARNA.bintang : WARNA.teksRedup}
+            />
+          </Pressable>
+        </View>
         <Text style={styles.jabatan} numberOfLines={1}>
           {kontak.company.title} • {kontak.company.name}
         </Text>
@@ -59,7 +67,14 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 3,
   },
+  barisNama: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
   nama: {
+    flex: 1,
     fontSize: 15,
     fontWeight: 'bold',
     color: WARNA.teks,
