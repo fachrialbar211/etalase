@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -7,7 +7,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import KartuKontak from '@/components/KartuKontak';
 import { LayarError, LayarMemuat } from '@/components/LayarStatus';
@@ -15,133 +15,132 @@ import { WARNA } from '@/constants/warna';
 import { ambilDaftarKontak } from '@/lib/api';
 
 export default function BerandaRelasi() {
-  const router = useRouter();
-  const [daftarKontak, setDaftarKontak] = useState([]);
+  const [kontak, setKontak] = useState([]);
   const [memuat, setMemuat] = useState(true);
   const [pesanError, setPesanError] = useState('');
-  const [penting, setPenting] = useState([]);
   const [kataKunci, setKataKunci] = useState('');
-  const [urutanZA, setUrutanZA] = useState(false);
+  const [urutAz, setUrutAz] = useState(false);
+  const [penandaIds, setPenandaIds] = useState([]);
 
-  const muatKontak = useCallback(async () => {
+  const muatData = useCallback(async () => {
     setMemuat(true);
     setPesanError('');
     try {
       const data = await ambilDaftarKontak();
-      setDaftarKontak(data);
+      setKontak(Array.isArray(data) ? data : []);
     } catch (error) {
-      setPesanError(error.message);
+      setPesanError(error.message || 'Gagal mengambil daftar kontak dari server.');
     } finally {
       setMemuat(false);
     }
   }, []);
 
   useEffect(() => {
-    muatKontak();
-  }, [muatKontak]);
+    muatData();
+  }, [muatData]);
 
-  function ubahPenting(id) {
-    if (penting.includes(id)) {
-      setPenting(penting.filter((idPenting) => idPenting !== id));
-    } else {
-      setPenting([...penting, id]);
-    }
+  function togglePenanda(id) {
+    setPenandaIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
   }
 
+  const daftarTampil = useMemo(() => {
+    const query = kataKunci.trim().toLowerCase();
+    let hasil = kontak.filter((item) => {
+      if (!query) return true;
+      const namaLengkap = `${item.firstName || ''} ${item.lastName || ''}`.toLowerCase();
+      const email = (item.email || '').toLowerCase();
+      const kota = (item.address?.city || '').toLowerCase();
+      const jabatan = (item.company?.title || '').toLowerCase();
+      const perusahaan = (item.company?.name || '').toLowerCase();
+      return (
+        namaLengkap.includes(query) ||
+        email.includes(query) ||
+        kota.includes(query) ||
+        jabatan.includes(query) ||
+        perusahaan.includes(query)
+      );
+    });
+
+    if (urutAz) {
+      hasil = [...hasil].sort((a, b) => {
+        const namaA = `${a.firstName || ''} ${a.lastName || ''}`.trim();
+        const namaB = `${b.firstName || ''} ${b.lastName || ''}`.trim();
+        return namaA.localeCompare(namaB, 'id', { sensitivity: 'base' });
+      });
+    }
+
+    return hasil;
+  }, [kontak, kataKunci, urutAz]);
+
   if (memuat) {
-    return <LayarMemuat />;
+    return <LayarMemuat pesan="Memuat daftar relasi..." />;
   }
 
   if (pesanError) {
-    return <LayarError pesan={pesanError} onCobaLagi={muatKontak} />;
+    return <LayarError pesan={pesanError} onCobaLagi={muatData} />;
   }
-
-  const kata = kataKunci.toLowerCase();
-
-  const kontakTerurut = [...daftarKontak]
-    .sort((a, b) =>
-      urutanZA
-        ? b.firstName.localeCompare(a.firstName)
-        : a.firstName.localeCompare(b.firstName)
-    )
-    .filter((kontak) =>
-      `${kontak.firstName} ${kontak.lastName}`.toLowerCase().includes(kata)
-    );
 
   return (
     <View style={styles.layar}>
-      <View style={styles.kepala}>
-        <Text style={styles.sapaan}>Buku alamat & jaringan</Text>
-        <Text style={styles.judul}>Daftar Relasi</Text>
+      <View style={styles.header}>
+        <Text style={styles.subJudul}>Relasi</Text>
+        <Text style={styles.deskripsi}>Buku alamat & jaringan</Text>
+        <Text style={styles.judulUtama}>Daftar Relasi</Text>
 
         <View style={styles.kotakCari}>
-          <Ionicons name="search" size={20} color={WARNA.teksRedup} />
+          <Ionicons name="search-outline" size={18} color={WARNA.teksRedup} />
           <TextInput
-            style={styles.inputCari}
-            placeholder="Cari kontak..."
-            placeholderTextColor={WARNA.teksRedup}
             value={kataKunci}
             onChangeText={setKataKunci}
+            placeholder="Cari kontak..."
+            placeholderTextColor={WARNA.teksRedup}
+            style={styles.inputCari}
           />
-          {kataKunci !== '' && (
-            <Pressable onPress={() => setKataKunci('')} hitSlop={8}>
-              <Ionicons
-                name="close-circle"
-                size={20}
-                color={WARNA.teksRedup}
-              />
+          {kataKunci.length > 0 && (
+            <Pressable onPress={() => setKataKunci('')}>
+              <Ionicons name="close-circle" size={18} color={WARNA.teksRedup} />
             </Pressable>
           )}
         </View>
 
         <View style={styles.barisInfo}>
-          <Text style={styles.jumlah}>
-            {kontakTerurut.length} kontak ditemukan
+          <Text style={styles.jumlahKontak}>
+            {daftarTampil.length} kontak ditemukan
           </Text>
 
           <Pressable
-            style={[
-              styles.tombolUrut,
-              urutanZA && styles.tombolUrutAktif,
-            ]}
-            onPress={() => setUrutanZA((prev) => !prev)}
+            style={[styles.tombolUrut, urutAz && styles.tombolUrutAktif]}
+            onPress={() => setUrutAz((prev) => !prev)}
           >
             <Ionicons
-              name="swap-vertical"
-              size={16}
-              color={urutanZA ? WARNA.kartu : WARNA.teks}
+              name="swap-vertical-outline"
+              size={15}
+              color={urutAz ? WARNA.kartu : WARNA.teks}
             />
-            <Text
-              style={[
-                styles.teksTombolUrut,
-                urutanZA && styles.teksTombolUrutAktif,
-              ]}
-            >
-              {urutanZA ? 'Z–A' : 'A–Z'}
+            <Text style={[styles.teksUrut, urutAz && styles.teksUrutAktif]}>
+              A–Z
             </Text>
           </Pressable>
         </View>
       </View>
 
       <FlatList
-        data={kontakTerurut}
-        keyExtractor={(kontak) => kontak.id.toString()}
-        contentContainerStyle={styles.isiDaftar}
+        data={daftarTampil}
+        keyExtractor={(item) => String(item.id)}
+        contentContainerStyle={styles.daftar}
         renderItem={({ item }) => (
           <KartuKontak
             kontak={item}
-            penting={penting.includes(item.id)}
-            onTekanPenting={() => ubahPenting(item.id)}
+            penting={penandaIds.includes(item.id)}
+            onTekanPenting={() => togglePenanda(item.id)}
             onTekan={() => router.push(`/kontak/${item.id}`)}
           />
         )}
         ListEmptyComponent={
           <View style={styles.kosong}>
-            <Ionicons name="search-outline" size={56} color={WARNA.garis} />
-            <Text style={styles.judulKosong}>Kontak tidak ditemukan</Text>
-            <Text style={styles.teksKosong}>
-              Coba kata kunci lain untuk nama depan atau nama belakang.
-            </Text>
+            <Text style={styles.teksKosong}>Kontak tidak ditemukan.</Text>
           </View>
         }
       />
@@ -154,20 +153,25 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: WARNA.latar,
   },
-  kepala: {
+  header: {
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 14,
+    paddingBottom: 8,
+    gap: 8,
   },
-  sapaan: {
-    fontSize: 14,
+  subJudul: {
+    fontSize: 13,
+    fontWeight: '600',
     color: WARNA.teksRedup,
   },
-  judul: {
+  deskripsi: {
+    fontSize: 13,
+    color: WARNA.teksRedup,
+  },
+  judulUtama: {
     fontSize: 22,
     fontWeight: 'bold',
     color: WARNA.teks,
-    marginTop: 4,
-    marginBottom: 16,
   },
   kotakCari: {
     flexDirection: 'row',
@@ -175,35 +179,35 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: WARNA.kartu,
     borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     borderWidth: 1,
     borderColor: WARNA.garis,
-    paddingHorizontal: 12,
   },
   inputCari: {
     flex: 1,
-    paddingVertical: 12,
-    fontSize: 15,
+    fontSize: 14,
     color: WARNA.teks,
+    paddingVertical: 0,
   },
   barisInfo: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 12,
-    marginBottom: 12,
+    marginTop: 2,
   },
-  jumlah: {
+  jumlahKontak: {
     fontSize: 13,
     color: WARNA.teksRedup,
   },
   tombolUrut: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
+    gap: 5,
     backgroundColor: WARNA.kartu,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: WARNA.garis,
   },
@@ -211,33 +215,25 @@ const styles = StyleSheet.create({
     backgroundColor: WARNA.utama,
     borderColor: WARNA.utama,
   },
-  teksTombolUrut: {
+  teksUrut: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
     color: WARNA.teks,
   },
-  teksTombolUrutAktif: {
+  teksUrutAktif: {
     color: WARNA.kartu,
   },
-  isiDaftar: {
-    paddingHorizontal: 16,
-    paddingBottom: 16,
+  daftar: {
+    padding: 16,
+    paddingTop: 8,
+    gap: 12,
   },
   kosong: {
+    paddingVertical: 32,
     alignItems: 'center',
-    paddingTop: 48,
-    paddingHorizontal: 32,
-  },
-  judulKosong: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: WARNA.teks,
-    marginTop: 12,
   },
   teksKosong: {
     fontSize: 14,
     color: WARNA.teksRedup,
-    textAlign: 'center',
-    marginTop: 4,
   },
 });
