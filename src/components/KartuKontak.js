@@ -2,9 +2,9 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { WARNA } from '@/constants/warna';
 
-export default function KartuKontak({ kontak, penting, onTekanPenting }) {
+export default function KartuKontak({ kontak, penting, onTekanPenting, onTekan }) {
   return (
-    <View style={styles.kartu}>
+    <Pressable style={styles.kartu} onPress={onTekan}>
       <Image
         source={{ uri: kontak.image }}
         style={styles.avatar}
@@ -25,7 +25,7 @@ export default function KartuKontak({ kontak, penting, onTekanPenting }) {
           </Pressable>
         </View>
         <Text style={styles.jabatan} numberOfLines={1}>
-          {kontak.company.title} • {kontak.company.name}
+          {kontak.company?.title} • {kontak.company?.name}
         </Text>
         <Text style={styles.email} numberOfLines={1}>
           {kontak.email}
@@ -38,11 +38,11 @@ export default function KartuKontak({ kontak, penting, onTekanPenting }) {
             color={WARNA.teksRedup}
           />
           <Text style={styles.kota} numberOfLines={1}>
-            {kontak.address.city}
+            {kontak.address?.city}
           </Text>
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

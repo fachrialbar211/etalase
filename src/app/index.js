@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -7,15 +7,38 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import KartuKontak from '@/components/KartuKontak';
+import { LayarError, LayarMemuat } from '@/components/LayarStatus';
 import { WARNA } from '@/constants/warna';
-import { DAFTAR_KONTAK } from '@/data/kontak';
+import { ambilDaftarKontak } from '@/lib/api';
 
 export default function BerandaRelasi() {
+  const router = useRouter();
+  const [daftarKontak, setDaftarKontak] = useState([]);
+  const [memuat, setMemuat] = useState(true);
+  const [pesanError, setPesanError] = useState('');
   const [penting, setPenting] = useState([]);
   const [kataKunci, setKataKunci] = useState('');
   const [urutanZA, setUrutanZA] = useState(false);
+
+  const muatKontak = useCallback(async () => {
+    setMemuat(true);
+    setPesanError('');
+    try {
+      const data = await ambilDaftarKontak();
+      setDaftarKontak(data);
+    } catch (error) {
+      setPesanError(error.message);
+    } finally {
+      setMemuat(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    muatKontak();
+  }, [muatKontak]);
 
   function ubahPenting(id) {
     if (penting.includes(id)) {
@@ -25,9 +48,17 @@ export default function BerandaRelasi() {
     }
   }
 
+  if (memuat) {
+    return <LayarMemuat />;
+  }
+
+  if (pesanError) {
+    return <LayarError pesan={pesanError} onCobaLagi={muatKontak} />;
+  }
+
   const kata = kataKunci.toLowerCase();
 
-  const kontakTerurut = [...DAFTAR_KONTAK]
+  const kontakTerurut = [...daftarKontak]
     .sort((a, b) =>
       urutanZA
         ? b.firstName.localeCompare(a.firstName)
@@ -101,6 +132,7 @@ export default function BerandaRelasi() {
             kontak={item}
             penting={penting.includes(item.id)}
             onTekanPenting={() => ubahPenting(item.id)}
+            onTekan={() => router.push(`/kontak/${item.id}`)}
           />
         )}
         ListEmptyComponent={

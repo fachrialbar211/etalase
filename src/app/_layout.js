@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { WARNA } from '@/constants/warna';
+
 export default function LayoutUtama() {
   return (
     <>
@@ -14,7 +15,8 @@ export default function LayoutUtama() {
           contentStyle: { backgroundColor: WARNA.latar },
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'Etalase' }} />
+        <Stack.Screen name="index" options={{ title: 'Relasi' }} />
+        <Stack.Screen name="kontak/[id]" options={{ title: 'Detail Kontak' }} />
       </Stack>
     </>
   );
